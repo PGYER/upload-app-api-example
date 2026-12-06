@@ -19,7 +19,7 @@ java -cp "/tmp/pgyer-poll-java-classes:java-demo/target/classes:$(cat /tmp/pgyer
 dotnet run --project regression/csharp/PollingRegression.csproj -- regression/build-info-cases.json
 ```
 
-The production poll cap remains 60 attempts. This change does not introduce an overall wall-clock deadline or change upload retry policies.
+The production poll cap remains 60 attempts. This change does not introduce an overall wall-clock deadline or change upload retry policies. Shell waits 1 second between its first 20 attempts and 5 seconds after that; the shell runner also checks those delays.
 
 ## Shell JSON fallback regressions
 
@@ -34,3 +34,16 @@ The runner puts only the installed sed on the test shell's PATH, forcing the rea
 installed. It checks escaped and plain endpoint URLs, ordinary strings, escaped
 slashes in an app name, missing fields, and empty fields. No network requests are
 made, and the host's installed tools are unchanged.
+
+## Shell upload-token error regressions
+
+Run with Python 3, Bash, sed and head:
+
+```sh
+python3 regression/shell/token-error.py
+```
+
+The runner replaces curl in the real `getUploadToken` function and checks that a
+failed request shows PGYER's error code and message (or says the response was
+unexpected), first with the host's JSON tools and then with only sed and head on
+PATH. No network requests are made.
