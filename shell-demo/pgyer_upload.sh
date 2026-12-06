@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------
-readonly API_DOMAINS=("api.pgyer.com" "api.xcxwo.com" "api.pgyeraapp.com")
+readonly API_DOMAINS=("api.pgyer.com" "api.xcxwo.com" "api.pgyerapp.com")
 readonly SUPPORTED_TYPES=("ipa" "apk" "hap")
 readonly DOH_SERVICE="https://dns.alidns.com/resolve"
 
@@ -559,7 +559,7 @@ checkResult() {
     log_info "Waiting for build processing..."
     
     for i in $(seq 1 $max_retries); do
-        local curl_args=(curl -sS --get)
+        local curl_args=(curl -sS)
         [ -n "${RESOLVED_IP}" ] && curl_args+=(--resolve "${API_DOMAIN}:443:${RESOLVED_IP}")
         curl_args+=(--data-urlencode "_api_key=${api_key}")
         curl_args+=(--data-urlencode "buildKey=${build_key}")
@@ -591,6 +591,7 @@ checkResult() {
             version=$(printf '%s' "${result}" | extractJsonDataField "buildVersion")
             version_code=$(printf '%s' "${result}" | extractJsonDataField "buildVersionNo")
             app_name=$(printf '%s' "${result}" | extractJsonDataField "buildName")
+            published_build_key=$(printf '%s' "${result}" | extractJsonDataField "buildKey")
 
             if [ $showed_progress -eq 1 ]; then
                 printf "\r\033[K" >&2
@@ -602,6 +603,9 @@ checkResult() {
             echo ""
             [ -n "$app_name" ] && echo -e "  ${COLOR_BOLD}App:${COLOR_RESET}     ${app_name}"
             [ -n "$version" ] && echo -e "  ${COLOR_BOLD}Version:${COLOR_RESET} ${version} (${version_code})"
+            if [ -n "$published_build_key" ]; then
+                echo -e "  ${COLOR_BOLD}Build:${COLOR_RESET}   ${COLOR_GREEN}https://${WEB_DOMAIN}/${published_build_key}${COLOR_RESET} (installs this build)"
+            fi
             if [ -n "$shortcut_url" ]; then
                 echo -e "  ${COLOR_BOLD}URL:${COLOR_RESET}     ${COLOR_GREEN}https://${WEB_DOMAIN}/${shortcut_url}${COLOR_RESET}"
             fi
