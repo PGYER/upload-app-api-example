@@ -92,6 +92,7 @@ $ ./pgyer_upload.sh -k *************** /path/to/your/app-package-file.apk
 
   App:     Example
   Version: 1.17.0 (1017050)
+  Build:   https://pgyer.com/<buildKey> (installs this build)
   URL:     https://pgyer.com/******
 ```
 
