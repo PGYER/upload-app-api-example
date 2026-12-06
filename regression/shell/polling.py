@@ -34,6 +34,7 @@ sleep() {
     local count
     count=$(cat "$FIXTURE/sleeps")
     printf '%s' "$((count+1))" > "$FIXTURE/sleeps"
+    printf '%s\n' "$1" >> "$FIXTURE/delays"
 }
 checkResult
 '''
@@ -49,6 +50,11 @@ checkResult
         if case.get("transportError"):
             expected_sleeps = calls - 1
         assert sleeps == expected_sleeps, (case["name"], sleeps, output)
+        # 1 second between the first 20 checks, then 5 seconds.
+        delays = (temp / "delays").read_text().split() if (temp / "delays").exists() else []
+        assert delays == [("1" if check < 20 else "5") for check in range(1, sleeps + 1)], (case["name"], delays)
+        if calls == 60:
+            assert "fixture.apk" in output and "before uploading again" in output, (case["name"], output)
         if "errorContains" in case:
             assert result.returncode != 0, (case["name"], output)
             for text in case["errorContains"]:

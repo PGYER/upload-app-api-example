@@ -375,7 +375,7 @@ validateInputs() {
 
     # Check API key
     if [ -z "$api_key" ]; then
-        log_error "API key is required. Use -k option to specify your API key."
+        log_error "API key is required. Set the PGYER_API_KEY environment variable, sign in with the PGYER CLI (npx -y @pgyer/cli auth login), or use the -k option."
         log_info "Run '$0 -h' to see usage information"
         exit 1
     fi
@@ -437,7 +437,14 @@ getUploadToken() {
     x_cos_security_token=$(printf '%s' "${result}" | extractJsonParamField "x-cos-security-token")
 
     if [ -z "$build_key" ] || [ -z "$upload_key" ] || [ -z "$signature" ] || [ -z "$x_cos_security_token" ] || [ -z "$endpoint" ]; then
-        log_error "Failed to get upload token"
+        local code message
+        code=$(printf '%s' "${result}" | extractJsonCode)
+        message=$(printf '%s' "${result}" | extractJsonRootField "message")
+        if [ -n "$code" ] && [ "$code" != "0" ]; then
+            log_error "Failed to get upload token (code ${code}): ${message:-Unknown error}"
+        else
+            log_error "Failed to get upload token: unexpected response from ${API_BASE_URL}"
+        fi
         exit 1
     fi
     
@@ -551,7 +558,10 @@ uploadFile() {
 checkResult() {
     log_step "Step 3/3: Processing build"
 
+    # 60 checks: 1 second apart for the first 20, then 5 seconds apart
+    # (about 3.5 minutes in total, plus request time).
     local max_retries=60
+    local fast_retries=20
     local final_result=""
     local code=""
     local showed_progress=0
@@ -621,8 +631,10 @@ checkResult() {
                 showed_progress=1
                 printf "\r  ${spinner[$idx]} Processing... (attempt ${i}/${max_retries})" >&2
             fi
-            if [ "$i" -lt "$max_retries" ]; then
+            if [ "$i" -lt "$fast_retries" ]; then
                 sleep 1
+            elif [ "$i" -lt "$max_retries" ]; then
+                sleep 5
             fi
         else
             [ $showed_progress -eq 1 ] && printf "\r\033[K" >&2
@@ -638,6 +650,7 @@ checkResult() {
 
     if [ "$code" != "0" ]; then
         log_error "Build check failed after ${max_retries} attempts"
+        log_error "The file was uploaded. PGYER may still publish it as build ${build_key}: check the app's builds on PGYER before uploading again."
         exit 1
     fi
 
